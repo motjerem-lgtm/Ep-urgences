@@ -20,7 +20,7 @@ Fonctionne hors ligne et s'installe sur l'écran d'accueil du téléphone.
 
 ## Mise à jour
 
-Après une modification de `index.html`, augmenter la version dans `sw.js` (`ep-urgences-v1` → `v2`) pour que les téléphones récupèrent la nouvelle version.
+Après une modification de `index.html`, augmenter la version dans `sw.js` (`ep-urgences-v2` → `v3`) pour que les téléphones récupèrent la nouvelle version.
 
 ---
 

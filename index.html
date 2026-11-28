@@ -22,7 +22,7 @@
 --A:#74968c;--B:#ac8b3b;--C:#c27c4c;--D:#b85a5a;--E1:#9a3f62;--E2:#7e2f52;--ok:light-dark(#2e7d4f,#6fcf97);--bad:light-dark(#b23b3b,#ff8a8a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);transition:background .3s;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 120px}
 h1{font-size:30px;line-height:1.05;margin:4px 0 4px;font-weight:800;text-wrap:balance}
 .sub{color:var(--mut);margin:0 0 14px;font-size:14px}
@@ -63,6 +63,9 @@ td:first-child{font-weight:600;width:38%}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--teal);background:transparent;color:var(--teal);font:600 15px Figtree,sans-serif;cursor:pointer}.chips button.on{background:var(--teal);color:#fff}.poso{margin:8px 0 0;font-weight:600}
 .obs{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;font-size:14px}
 .hide{display:none!important}
+body.collab{background:light-dark(#EFEAF8,#1E1830)}
+.collab-band{background:#5B4B9A;color:#fff;border-radius:12px;padding:12px 16px;margin:0 0 12px;font-weight:800;font-size:16px}
+.collab-band small{display:block;font-weight:600;font-size:13px;opacity:.9}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center}
 .bar .pill{font-weight:800;padding:8px 14px;border-radius:999px;color:#fff;background:var(--mut)}
 .bar button{min-height:44px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:0 14px;font:600 15px Figtree,sans-serif}
@@ -149,6 +152,7 @@ td:first-child{font-weight:600;width:38%}
 </div></details>
 
 <div id="out" class="hide">
+<div class="collab-band hide" id="collab">Circuit collaboration IPA / médecin<small>Catégories C à E : hospitalisation, avis PERT</small></div>
 <div class="cat" id="catBox"></div>
 <details open><summary>Examens et traitement</summary><div class="body"><table id="cat"></table>
 <p class="note">D'après ton diaporama de cours et les recommandations AHA/ACC 2026. Toujours vérifier les contre-indications à la thrombolyse et au protocole local.</p></div></details>
@@ -278,6 +282,7 @@ function renderDia(){
   show("dR",!!cat);const R=$("rmod").checked;$("tagR").textContent=R?"R":"";
   show("out",!!cat);
   document.querySelectorAll("#ribbon span").forEach(x=>x.classList.toggle("on",!!cat&&(x.textContent===cat||(cat==="E1"&&x.textContent==="E1")||(cat==="E2"&&x.textContent==="E2"))));
+  const collab=!!cat&&/^[CDE]/.test(cat);document.body.classList.toggle("collab",collab);show("collab",collab);
   if(!cat){pill("—","");return}
   const label=sub+(R?"-R":"");
   const k=cat.startsWith("E")?cat:cat;
@@ -294,12 +299,12 @@ function renderDia(){
   if(R)lines.push("Hypoxémie / besoins en O₂ : modificateur R.");
   const sus=susLog.length?susLog.join(" ")+"\n":"";
   const cut=rows.findIndex(r=>r[0]==="Ordonnance de sortie"),obsRows=cut<0?rows:rows.slice(0,cut);
-  $("obs").textContent=`${sus}EP confirmée à l'angioscanner.\n${lines.join(" ")}\nClassification AHA/ACC 2026 : catégorie ${label}.\nCAT : ${obsRows.map(r=>r[0]+" : "+r[1]).join(" ; ")}.`;
+  $("obs").textContent=`${sus}EP confirmée à l'angioscanner.\n${lines.join(" ")}\nClassification AHA/ACC 2026 : catégorie ${label}.\nCAT : ${obsRows.map(r=>r[0]+" : "+r[1]).join(" ; ")}.`+(collab?"\nPrise en charge en collaboration IPA / médecin avec Dr …………":"");
   pill(label,`var(${COL[k]})`);
 }
 function pill(t,c){$("pill").textContent=t;$("pill").style.background=c||"var(--mut)"}
 function setMode(m){mode=m;show("sus",m==="sus");show("dia",m==="dia");$("tSus").classList.toggle("on",m==="sus");$("tDia").classList.toggle("on",m==="dia");
-  if(m==="sus"){document.querySelectorAll("#ribbon span").forEach(x=>x.classList.remove("on"));renderSus()}else renderDia();window.scrollTo({top:0})}
+  if(m==="sus"){document.body.classList.remove("collab");document.querySelectorAll("#ribbon span").forEach(x=>x.classList.remove("on"));renderSus()}else renderDia();window.scrollTo({top:0})}
 $("tSus").onclick=()=>setMode("sus");$("tDia").onclick=()=>setMode("dia");$("goDia").onclick=()=>setMode("dia");
 $("sus").addEventListener("input",renderSus);$("dia").addEventListener("input",e=>{const t=e.target;if(t.id==="ps0none"&&t.checked)for(let i=0;i<6;i++)$("ps"+i).checked=false;else if(/^ps\d$/.test(t.id)&&t.checked)$("ps0none").checked=false;renderDia()});
 $("cat").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){drug=drug===b.dataset.d?null:b.dataset.d;renderDia()}});
