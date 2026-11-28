@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check-list EP urgences</title>
+<meta name="theme-color" content="#1d2a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EP urgences">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinique, calme, lisible d'une main au lit du patient
+   IDEA: une fiche de déchocage pliée en volets, qui se déplie étape par étape
+   PICTURE: le ruban de catégories A→E2 du cours, qui s'allume sur la catégorie trouvée
+   COLOUR and TYPE: encre marine des diapos, couleurs de catégorie du cours ; Figtree
+   LAYOUT: une colonne, onglets en haut, volets dépliants, résultat collant en bas */
+:root{color-scheme:light dark;--bg:light-dark(#f5f7f9,#0f141c);--card:light-dark(#fff,#18202b);--ink:light-dark(#1d2a44,#e6ebf2);--mut:light-dark(#5b6678,#9aa6b8);--line:light-dark(#dfe4ea,#2a3442);--teal:light-dark(#2f7f86,#5fb6bd);--tint:light-dark(#e8f2f3,#16303a);
+--A:#74968c;--B:#ac8b3b;--C:#c27c4c;--D:#b85a5a;--E1:#9a3f62;--E2:#7e2f52;--ok:light-dark(#2e7d4f,#6fcf97);--bad:light-dark(#b23b3b,#ff8a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 120px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 4px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 14px;font-size:14px}
+.ribbon{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:0 0 16px;border-radius:10px;overflow:hidden}
+.ribbon span{padding:9px 0;text-align:center;color:#fff;font-weight:800;font-size:15px;opacity:.28;transition:opacity .25s,transform .25s}
+.ribbon span.on{opacity:1;transform:scaleY(1.12)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--line);padding:5px;border-radius:14px;margin-bottom:16px}
+.tabs button{min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 16px Figtree,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--card);box-shadow:0 1px 4px #0002}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:10px;align-items:center;font-weight:800;font-size:17px;min-height:52px}
+summary::-webkit-details-marker{display:none}
+summary .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--tint);color:var(--teal);display:grid;place-items:center;font-size:14px}
+summary .tag{margin-left:auto;font-size:13px;font-weight:600;color:var(--mut);text-align:right}
+summary::after{content:"▾";color:var(--mut);transition:transform .2s}
+details[open] summary::after{transform:rotate(180deg)}
+.body{padding:0 16px 16px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer;min-height:46px}
+.opt input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--teal)}
+.opt small{display:block;color:var(--mut);font-size:13px}
+.opt:has(input:checked){border-color:var(--teal);background:var(--tint)}
+.res{margin-top:10px;padding:12px 14px;border-radius:10px;font-weight:600;border-left:5px solid var(--mut);background:var(--bg)}
+.res.ok{border-color:var(--ok)}.res.bad{border-color:var(--bad)}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.formula{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;margin:6px 0 4px}
+label.num{display:block;font-weight:600;margin:12px 0 4px}
+input[type=number]{width:100%;font:16px Figtree,sans-serif;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:800 16px Figtree,sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal)}
+.cat{border-radius:14px;color:#fff;padding:16px;margin:4px 0 12px}
+.cat b{font-size:40px;line-height:1;display:block}
+.cat p{margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;width:38%}
+#cat tr:first-child td{font-weight:800;font-size:15px;color:var(--teal);background:var(--tint)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--teal);background:transparent;color:var(--teal);font:600 15px Figtree,sans-serif;cursor:pointer}.chips button.on{background:var(--teal);color:#fff}.poso{margin:8px 0 0;font-weight:600}
+.obs{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;font-size:14px}
+.hide{display:none!important}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center}
+.bar .pill{font-weight:800;padding:8px 14px;border-radius:999px;color:#fff;background:var(--mut)}
+.bar button{min-height:44px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:0 14px;font:600 15px Figtree,sans-serif}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Embolie pulmonaire</h1>
+<p class="sub">Démarche diagnostique et classification AHA/ACC 2026 (A → E)</p>
+<div class="ribbon" id="ribbon"><span style="background:var(--A)">A</span><span style="background:var(--B)">B</span><span style="background:var(--C)">C</span><span style="background:var(--D)">D</span><span style="background:var(--E1)">E1</span><span style="background:var(--E2)">E2</span></div>
+<div class="tabs"><button id="tSus" class="on">Suspicion d'EP</button><button id="tDia">EP diagnostiquée</button></div>
+
+<!-- ============ SUSPICION ============ -->
+<section id="sus">
+<details open><summary><span class="n">1</span>Probabilité clinique<span class="tag" id="tagP"></span></summary><div class="body">
+<label class="opt"><input type="radio" name="proba" value="faible"><span>Faible (&lt; 15 %)<small>Impression clinique : l'EP est peu probable → PERC</small></span></label>
+<label class="opt"><input type="radio" name="proba" value="inter"><span>Intermédiaire / doute<small>PERC non applicable → YEARS + D-dimères</small></span></label>
+<label class="opt"><input type="radio" name="proba" value="forte"><span>Forte (&gt; 50 %) — « j'en suis convaincu »<small>D-dimères inutiles → angioscanner d'emblée</small></span></label>
+</div></details>
+
+<details id="dPerc" class="hide" open><summary><span class="n">2</span>Score PERC<span class="tag" id="tagPerc"></span></summary><div class="body">
+<div class="formula">PERC = 8 critères, 1 point chacun. <b>PERC = 0</b> chez un patient à probabilité faible → EP exclue sans D-dimères. <b>PERC ≥ 1</b> → YEARS + D-dimères.</div>
+<div id="percList"></div>
+<div class="res" id="percRes"></div>
+<p class="note">Valable uniquement si la probabilité clinique est faible (estimée &lt; 15 %).</p>
+</div></details>
+
+<details id="dYears" class="hide" open><summary><span class="n" id="nY">3</span>YEARS + D-dimères<span class="tag" id="tagY"></span></summary><div class="body">
+<div class="formula">3 items : signes de TVP · hémoptysie · EP = diagnostic le plus probable.<br><b>0 item</b> : D-dimères &lt; 1000 µg/L → EP exclue.<br><b>≥ 1 item</b> : D-dimères &lt; 500 µg/L → EP exclue.<br>Au-dessus du seuil → angioscanner.</div>
+<div id="yearsList"></div>
+<label class="num" for="dd">D-dimères (µg/L FEU = ng/mL)</label>
+<input type="number" id="dd" inputmode="numeric" min="0" step="10" placeholder="ex. 720">
+<div class="res" id="yearsRes"></div>
+<p class="note">YEARS a aussi été validé chez la femme enceinte (version adaptée). Ne pas cumuler YEARS et seuil ajusté à l'âge.</p>
+</div></details>
+
+<div id="ctBox" class="hide">
+<div class="res bad" id="ctTxt">Angioscanner thoracique indiqué.</div>
+<p class="note">Si angioscanner contre-indiqué (insuffisance rénale sévère, allergie) : scintigraphie V/Q, ou écho-doppler veineux des MI (une TVP proximale suffit à porter le diagnostic).</p>
+<button class="btn" id="goDia">Angioscanner positif → EP diagnostiquée</button>
+</div>
+</section>
+
+<!-- ============ EP DIAGNOSTIQUÉE ============ -->
+<section id="dia" class="hide">
+<details open><summary><span class="n">1</span>Hémodynamique<span class="tag" id="tagH"></span></summary><div class="body">
+<p class="note" style="margin-top:0">On cherche d'abord D et E : ils passent avant le sPESI.</p>
+<label class="opt"><input type="radio" name="hemo" value="stable"><span><b>Stable : normotendu, sans hypoperfusion</b><small>Cas habituel</small></span></label>
+<label class="opt"><input type="radio" name="hemo" value="E2"><span><b>E2 — Choc réfractaire ou arrêt cardiaque</b></span></label>
+<label class="opt"><input type="radio" name="hemo" value="E1"><span><b>E1 — Hypotension persistante + choc</b></span></label>
+<label class="opt"><input type="radio" name="hemo" value="D1"><span><b>D1 — Hypotension transitoire</b></span></label>
+<label class="opt"><input type="radio" name="hemo" value="D2"><span><b>D2 — Choc normotensif</b><small>(lactate &gt; 2, IRA, oligurie…)</small></span></label>
+</div></details>
+
+<details id="dSym" class="hide" open><summary><span class="n">2</span>Symptômes<span class="tag" id="tagS"></span></summary><div class="body">
+<label class="opt"><input type="radio" name="sym" value="sym"><span><b>Symptomatique</b><small>→ calcul du sPESI</small></span></label>
+<label class="opt"><input type="radio" name="sym" value="A"><span><b>Découverte fortuite, asymptomatique</b><small>EP vue sur un scanner fait pour autre chose</small></span></label>
+</div></details>
+
+<details id="dPesi" class="hide" open><summary><span class="n">3</span>Score sPESI<span class="tag" id="tagPesi"></span></summary><div class="body">
+<div class="formula">6 critères, 1 point chacun. <b>sPESI = 0</b> → B · <b>sPESI ≥ 1</b> → C</div>
+<label class="opt"><input type="checkbox" id="ps0none"><span><b>Aucun critère</b><small>sPESI = 0</small></span></label>
+<div id="pesiList"></div>
+<div class="res" id="pesiRes"></div>
+</div></details>
+
+<details id="dB" class="hide" open><summary><span class="n">4</span>Localisation au scanner<span class="tag" id="tagB"></span></summary><div class="body">
+<label class="opt"><input type="radio" name="loc" value="B1"><span><b>B1</b> — sous-segmentaire, unique ou multiple</span></label>
+<label class="opt"><input type="radio" name="loc" value="B2"><span><b>B2</b> — segmentaire ou plus proximale</span></label>
+</div></details>
+
+<details id="dC" class="hide" open><summary><span class="n">4</span>Ventricule droit + biomarqueurs<span class="tag" id="tagC"></span></summary><div class="body">
+<p class="note" style="margin-top:0">Repères usuels : VD/VG ≥ 1 (écho ou scanner), TAPSE &lt; 16 mm ; troponine &gt; 99ᵉ percentile du labo, BNP ou NT-proBNP élevé.</p>
+<label class="opt"><input type="radio" name="vdb" value="C1"><span><b>VD normal et biomarqueurs normaux</b><small>C1</small></span></label>
+<label class="opt"><input type="radio" name="vdb" value="vd"><span>VD anormal, biomarqueurs normaux<small>C2</small></span></label>
+<label class="opt"><input type="radio" name="vdb" value="bio"><span>VD normal, ≥ 1 biomarqueur anormal<small>C2</small></span></label>
+<label class="opt"><input type="radio" name="vdb" value="C3"><span>VD anormal et ≥ 1 biomarqueur anormal<small>C3</small></span></label>
+<div class="res" id="cRes"></div>
+</div></details>
+
+<details id="dR" class="hide"><summary><span class="n">+</span>Modificateur respiratoire « R »<span class="tag" id="tagR"></span></summary><div class="body">
+<label class="opt"><input type="checkbox" id="rmod"><span>Hypoxémie (SpO₂ &lt; 90 %), tachypnée ou besoins en O₂ croissants<small>S'ajoute à n'importe quelle catégorie (ex. C2-R)</small></span></label>
+</div></details>
+
+<div id="out" class="hide">
+<div class="cat" id="catBox"></div>
+<details open><summary>Examens et traitement</summary><div class="body"><table id="cat"></table>
+<p class="note">D'après ton diaporama de cours et les recommandations AHA/ACC 2026. Toujours vérifier les contre-indications à la thrombolyse et au protocole local.</p></div></details>
+<details open><summary>Observation</summary><div class="body"><div class="obs" id="obs"></div><button class="btn ghost" id="copy">Copier l'observation</button></div></details>
+</div>
+</section>
+</main>
+<div class="bar"><span class="pill" id="pill">—</span><button id="reset">Réinitialiser</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PERC=[["Âge ≥ 50 ans"],["FC ≥ 100/min"],["SpO₂ < 95 % en air ambiant"],["Hémoptysie"],["Œstrogènes","contraception, THS"],["ATCD de TVP ou d'EP"],["Œdème unilatéral d'un membre inférieur"],["Chirurgie ou traumatisme < 4 semaines","ayant nécessité une hospitalisation / AG"]];
+const YEARS=[["Signes cliniques de TVP"],["Hémoptysie"],["EP = diagnostic le plus probable"]];
+const PESI=[["Âge > 80 ans"],["Cancer actif"],["Maladie cardiaque ou pulmonaire chronique","insuffisance cardiaque, BPCO…"],["FC ≥ 110/min"],["PAS < 100 mmHg"],["SaO₂ < 90 %"]];
+const list=(el,arr,p)=>{$(el).innerHTML=arr.map((x,i)=>`<label class="opt"><input type="checkbox" id="${p}${i}"><span>${x[0]}${x[1]?`<small>${x[1]}</small>`:""}</span></label>`).join("")};
+list("percList",PERC,"pc");list("yearsList",YEARS,"yr");list("pesiList",PESI,"ps");
+const checked=(p,n)=>[...Array(n).keys()].filter(i=>$(p+i).checked);
+const radio=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
+const show=(id,on)=>$(id).classList.toggle("hide",!on);
+const COL={A:"--A",B:"--B",C:"--C",D:"--D",E1:"--E1",E2:"--E2"};
+let mode="sus",susLog=[];
+
+const DRUGS={
+api:{n:"Apixaban",t:"Apixaban (Eliquis®) 5 mg : 2 cp matin et soir pendant 7 jours, puis 1 cp matin et soir. Durée : 3 mois minimum, ne pas arrêter sans avis"},
+riva:{n:"Rivaroxaban",t:"Rivaroxaban (Xarelto®) 15 mg : 1 cp matin et soir au repas pendant 21 jours, puis 20 mg : 1 cp par jour au repas. Durée : 3 mois minimum, ne pas arrêter sans avis"},
+hbpm:{n:"HBPM",t:"Énoxaparine (Lovenox®) 100 UI/kg SC matin et soir (ou tinzaparine 175 UI/kg SC 1 fois/j). Relais par AOD dès que l'état est stable"}};
+const DNOTE="Si DFG < 30 mL/min : pas d'AOD, avis senior. Cancer actif : AOD ou HBPM selon le risque hémorragique";
+let drug=null;
+const ORDO2="Carte de patient sous anticoagulant · arrêt de travail si besoin · courrier pour le médecin traitant";
+const RDV="Médecin traitant à J7–J15 (tolérance, observance) · consultation de médecine vasculaire à 3 mois (durée du traitement)";
+const CONS="Reconsulter / appeler le 15 si : dyspnée qui s'aggrave, douleur thoracique, malaise ou syncope, saignement. Pas d'AINS ni d'aspirine sans avis";
+const CAT={
+A:{t:"Découverte fortuite, asymptomatique",r:[
+ ["Décision","RETOUR À DOMICILE depuis les urgences"],
+ ["Ordonnance de sortie","__CHOOSE__"],
+ ["À ajouter",ORDO2],
+ ["Rendez-vous",RDV],
+ ["Consignes",CONS],
+ ["Exploration (en plus)","Contexte de découverte : scanner de bilan oncologique → prévenir l'oncologue. Écho-doppler veineux des MI si signes de TVP"]]},
+B:{t:"Symptomatique, sPESI = 0",r:[["Localisation","Choisis B1 ou B2 au-dessus pour la CAT détaillée"]]},
+B1:{t:"Symptomatique, sPESI = 0 · sous-segmentaire",r:[
+ ["Décision","RETOUR À DOMICILE depuis les urgences"],
+ ["Ordonnance de sortie","__CHOOSE__"],
+ ["Option (senior)","Surveillance sans anticoagulation si EP sous-segmentaire isolée, doppler des MI normal, pas de cancer, suivi possible → écho-doppler veineux des MI à J7"],
+ ["À ajouter",ORDO2],
+ ["Rendez-vous",RDV],
+ ["Consignes",CONS],
+ ["Exploration (en plus)","Écho-doppler veineux des deux MI (conditionne l'option sans anticoagulation). Facteur déclenchant : provoquée ou non"]]},
+B2:{t:"Symptomatique, sPESI = 0 · segmentaire ou plus proximale",r:[
+ ["Décision","RETOUR À DOMICILE depuis les urgences ou sortie précoce (< 24–48 h) si critères de Hestia négatifs (pas d'O₂, pas de morphiniques IV, pas de saignement, contexte social correct)"],
+ ["Ordonnance de sortie","__CHOOSE__"],
+ ["À ajouter",ORDO2],
+ ["Rendez-vous",RDV],
+ ["Consignes",CONS],
+ ["Exploration (en plus)","Facteur déclenchant (chirurgie, immobilisation, voyage) ou non provoquée → oriente la durée. Recherche de cancer guidée par l'examen clinique"]]},
+C:{t:"Symptomatique, sPESI ≥ 1",r:[["Retentissement","Troponine + échographie cardiaque (VD) puis choisis la ligne au-dessus"]]},
+C1:{t:"sPESI ≥ 1 · VD normal et biomarqueurs normaux",r:[
+ ["Décision","HOSPITALISATION (UHCD ou médecine) · avis PERT"],
+ ["Retentissement cardiaque","Troponine · échographie cardiaque (VD) · lactate"],
+ ["Anticoagulant","__CHOOSE__"],
+ ["Surveillance","FC, PA, SpO₂, FR, diurèse · réévaluer la catégorie si aggravation"],
+ ["À la sortie d'hospitalisation","Relais AOD (même ordonnance que B), mêmes rendez-vous et consignes"]]},
+C2:{t:"sPESI ≥ 1 · VD anormal OU ≥ 1 biomarqueur anormal",r:[
+ ["Décision","HOSPITALISATION avec scope 24–48 h · avis PERT"],
+ ["Retentissement cardiaque","Troponine + BNP · échographie cardiaque (VD) · lactate de contrôle"],
+ ["Anticoagulant","__CHOOSE__"],
+ ["Surveillance","Scope, PA, SpO₂, lactate · prudence si sédation ou intubation (risque de collapsus)"],
+ ["À la sortie d'hospitalisation","Relais AOD (même ordonnance que B), mêmes rendez-vous et consignes"]]},
+C3:{t:"sPESI ≥ 1 · VD anormal ET ≥ 1 biomarqueur anormal",r:[
+ ["Décision","HOSPITALISATION en USC / soins intensifs, scope 48–72 h · avis PERT"],
+ ["Retentissement cardiaque","Troponine + BNP · échographie cardiaque (VD, thrombus intracardiaque) · lactate répété"],
+ ["Traitement","HBPM curative, ou HNF si une reperfusion peut devenir nécessaire · reperfusion à discuter en PERT si risque hémorragique acceptable"],
+ ["Surveillance","Scope continu, PA, lactate · hypotension ou hypoperfusion → bascule en D"],
+ ["À la sortie d'hospitalisation","Relais AOD (même ordonnance que B), mêmes rendez-vous et consignes"]]},
+D:{t:"Défaillance cardio-pulmonaire débutante",r:[["Lactate","Dosage veineux ou artériel"],["Ventricule droit","Écho et/ou scanner"],["Anticoagulation","HBPM (HNF si geste de reperfusion envisagé)"],["Reperfusion","Thrombolyse systémique à discuter : altéplase 100 mg en 2 h, ± thrombolyse in situ ou thrombectomie"],["Orientation","Hospitalisation, USC/réa · PERT"]]},
+E1:{t:"Hypotension persistante, choc",r:[["Lactate","Dosage veineux ou artériel"],["Ventricule droit","Écho et/ou scanner"],["Anticoagulation","HBPM (HNF si reperfusion)"],["Reperfusion","Thrombolyse systémique : altéplase 100 mg en 2 h, ± in situ ou thrombectomie chirurgicale"],["Vasopresseurs","Noradrénaline ± dobutamine"],["Orientation","Réanimation · PERT"]]},
+E2:{t:"Choc réfractaire ou arrêt cardiaque",r:[["Lactate","Dosage veineux ou artériel"],["Ventricule droit","Écho"],["Reperfusion","Thrombolyse systémique : altéplase 100 mg en 2 h"],["Vasopresseurs","Noradrénaline ± dobutamine"],["Assistance","ECMO VA"],["Orientation","Réanimation · PERT"]]}};
+const C_SUB={C1:"VD normal et biomarqueurs normaux",C2:"VD anormal ou ≥ 1 biomarqueur anormal",C3:"VD anormal et ≥ 1 biomarqueur anormal"};
+
+function renderSus(){
+  const p=radio("proba");susLog=[];
+  $("tagP").textContent={faible:"Faible",inter:"Intermédiaire",forte:"Forte"}[p]||"";
+  show("dPerc",p==="faible");
+  const pc=checked("pc",8),percPos=p==="faible"&&pc.length>0;
+  $("tagPerc").textContent=p==="faible"?`PERC ${pc.length}`:"";
+  let ct=false,excl=false;
+  if(p) susLog.push(`Probabilité clinique ${ {faible:"faible",inter:"intermédiaire",forte:"forte"}[p]}.`);
+  if(p==="faible"){
+    $("percRes").className="res "+(pc.length?"bad":"ok");
+    $("percRes").textContent=pc.length?`PERC = ${pc.length} → non négatif, poursuivre avec YEARS + D-dimères`:"PERC = 0 → EP exclue, pas de D-dimères";
+    susLog.push(pc.length?`PERC ${pc.length} (${pc.map(i=>PERC[i][0]).join(", ")}).`:"PERC 0 : EP exclue cliniquement.");
+    if(!pc.length) excl=true;
+  }
+  const yOn=p==="inter"||percPos;show("dYears",yOn);$("nY").textContent=p==="faible"?"3":"2";
+  if(yOn){
+    const y=checked("yr",3),dd=parseFloat($("dd").value),seuil=y.length?500:1000;
+    $("tagY").textContent=`${y.length} item${y.length>1?"s":""} · seuil ${seuil}`;
+    if(isNaN(dd)){$("yearsRes").className="res";$("yearsRes").textContent=`Seuil D-dimères : ${seuil} µg/L. Saisis la valeur.`}
+    else if(dd<seuil){$("yearsRes").className="res ok";$("yearsRes").textContent=`D-dimères ${dd} < ${seuil} → EP exclue`;excl=true}
+    else{$("yearsRes").className="res bad";$("yearsRes").textContent=`D-dimères ${dd} ≥ ${seuil} → angioscanner`;ct=true}
+    susLog.push(`YEARS ${y.length} item(s)${y.length?" ("+y.map(i=>YEARS[i][0]).join(", ")+")":""}`+(isNaN(dd)?".":`, D-dimères ${dd} µg/L (seuil ${seuil}) → ${dd<seuil?"EP exclue":"angioscanner"}.`));
+  }
+  if(p==="forte"){ct=true;susLog.push("D-dimères non réalisés → angioscanner d'emblée.")}
+  show("ctBox",ct);$("ctTxt").textContent=p==="forte"?"Probabilité forte → angioscanner thoracique d'emblée.":"D-dimères au-dessus du seuil → angioscanner thoracique.";
+  pill(excl?"EP exclue":ct?"Angioscanner":"—",excl?"var(--ok)":ct?"var(--bad)":"");
+}
+
+function renderDia(){
+  const h=radio("hemo");let cat=null,sub=null,lines=[];
+  $("tagH").textContent=h&&h!=="stable"?h:h?"Stable":"";
+  show("dSym",h==="stable");
+  const s=h==="stable"?radio("sym"):null;$("tagS").textContent=s==="A"?"A":s?"Symptomatique":"";
+  const pOn=s==="sym";show("dPesi",pOn);
+  const ps=checked("ps",6),pDone=ps.length>0||$("ps0none").checked;$("tagPesi").textContent=pOn&&pDone?`sPESI ${ps.length}`:"";
+  show("pesiRes",pDone);$("pesiRes").className="res "+(ps.length?"bad":"ok");$("pesiRes").textContent=ps.length?`sPESI = ${ps.length} → catégorie C`:"sPESI = 0 → catégorie B";
+  show("dB",pOn&&pDone&&!ps.length);show("dC",pOn&&ps.length>0);
+  const H={E2:"choc réfractaire / arrêt cardiaque",E1:"hypotension persistante avec choc",D1:"hypotension transitoire sans hypoperfusion",D2:"normotendu avec signes d'hypoperfusion (choc normotensif)"};
+  if(h&&h!=="stable"){cat=h.startsWith("E")?h:"D";sub=h;lines.push(`Hémodynamique : ${H[h]}.`)}
+  else if(h==="stable"){lines.push("Hémodynamique stable, normotendu, sans hypoperfusion.");
+    if(s==="A"){cat="A";sub="A";lines.push("EP de découverte fortuite, asymptomatique.")}
+    else if(s==="sym"&&pDone){lines.push(`Patient symptomatique. sPESI = ${ps.length}${ps.length?" ("+ps.map(i=>PESI[i][0]).join(", ")+")":""}.`);
+      if(!ps.length){cat="B";const l=radio("loc");$("tagB").textContent=l||"";sub=l||"B";if(l)lines.push(l==="B1"?"EP sous-segmentaire.":"EP segmentaire ou plus proximale.")}
+      else{cat="C";const r=radio("vdb");const v=r==="vd"||r==="C3",b=r==="bio"||r==="C3";sub=r?(v&&b?"C3":v||b?"C2":"C1"):"C";$("tagC").textContent=r?sub:"";show("cRes",!!r);
+        $("cRes").className="res";$("cRes").textContent=`${sub} : ${C_SUB[sub]}`;
+        if(r)lines.push(`VD ${v?"anormal":"normal"}, biomarqueurs ${b?"anormaux":"normaux"}.`)}}}
+  show("dR",!!cat);const R=$("rmod").checked;$("tagR").textContent=R?"R":"";
+  show("out",!!cat);
+  document.querySelectorAll("#ribbon span").forEach(x=>x.classList.toggle("on",!!cat&&(x.textContent===cat||(cat==="E1"&&x.textContent==="E1")||(cat==="E2"&&x.textContent==="E2"))));
+  if(!cat){pill("—","");return}
+  const label=sub+(R?"-R":"");
+  const k=cat.startsWith("E")?cat:cat;
+  $("catBox").style.background=`var(${COL[k]})`;
+  const key=CAT[sub]?sub:k;
+  $("catBox").innerHTML=`<b>${label}</b><p>${CAT[key].t}</p>`;
+  let rows=CAT[key].r.slice();
+  if(R)rows.push(["Modificateur R","Oxygénothérapie, surveillance respiratoire rapprochée"]);
+  const opts=key.startsWith("C")?["hbpm","api","riva"]:["api","riva"];
+  if(drug&&!opts.includes(drug))drug=null;
+  const chooser=`<div class="chips">${opts.map(o=>`<button type="button" data-d="${o}" class="${drug===o?"on":""}">${DRUGS[o].n}</button>`).join("")}</div>`+(drug?`<p class="poso">${DRUGS[drug].t}</p><p class="note">${DNOTE}</p>`:"");
+  $("cat").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]==="__CHOOSE__"?chooser:r[1]}</td></tr>`).join("");
+  rows=rows.map(r=>r[1]==="__CHOOSE__"?[r[0],drug?DRUGS[drug].t:"à choisir"]:r);
+  if(R)lines.push("Hypoxémie / besoins en O₂ : modificateur R.");
+  const sus=susLog.length?susLog.join(" ")+"\n":"";
+  const cut=rows.findIndex(r=>r[0]==="Ordonnance de sortie"),obsRows=cut<0?rows:rows.slice(0,cut);
+  $("obs").textContent=`${sus}EP confirmée à l'angioscanner.\n${lines.join(" ")}\nClassification AHA/ACC 2026 : catégorie ${label}.\nCAT : ${obsRows.map(r=>r[0]+" : "+r[1]).join(" ; ")}.`;
+  pill(label,`var(${COL[k]})`);
+}
+function pill(t,c){$("pill").textContent=t;$("pill").style.background=c||"var(--mut)"}
+function setMode(m){mode=m;show("sus",m==="sus");show("dia",m==="dia");$("tSus").classList.toggle("on",m==="sus");$("tDia").classList.toggle("on",m==="dia");
+  if(m==="sus"){document.querySelectorAll("#ribbon span").forEach(x=>x.classList.remove("on"));renderSus()}else renderDia();window.scrollTo({top:0})}
+$("tSus").onclick=()=>setMode("sus");$("tDia").onclick=()=>setMode("dia");$("goDia").onclick=()=>setMode("dia");
+$("sus").addEventListener("input",renderSus);$("dia").addEventListener("input",e=>{const t=e.target;if(t.id==="ps0none"&&t.checked)for(let i=0;i<6;i++)$("ps"+i).checked=false;else if(/^ps\d$/.test(t.id)&&t.checked)$("ps0none").checked=false;renderDia()});
+$("cat").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){drug=drug===b.dataset.d?null:b.dataset.d;renderDia()}});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("obs").textContent);$("copy").textContent="Copiée ✓"}catch(e){$("copy").textContent="Copie impossible : sélectionne le texte"}setTimeout(()=>$("copy").textContent="Copier l'observation",1800)};
+$("reset").onclick=()=>{drug=null;document.querySelectorAll("input").forEach(i=>{if(i.type==="number")i.value="";else i.checked=false});setMode("sus")};
+setMode("sus");
+}
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
