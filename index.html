@@ -72,11 +72,12 @@ body.collab{background:light-dark(#EFEAF8,#1E1830)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body class="collab">
 <main>
 <h1>Embolie pulmonaire</h1>
 <p class="sub">Démarche diagnostique et classification AHA/ACC 2026 (A → E)</p>
 <div class="ribbon" id="ribbon"><span style="background:var(--A)">A</span><span style="background:var(--B)">B</span><span style="background:var(--C)">C</span><span style="background:var(--D)">D</span><span style="background:var(--E1)">E1</span><span style="background:var(--E2)">E2</span></div>
+<div class="collab-band" id="collab">Circuit collaboration IPA / médecin<small>Embolie pulmonaire : situation grave ou complexe (arrêté du 25 octobre 2021, article 1)</small></div>
 <div class="tabs"><button id="tSus" class="on">Suspicion d'EP</button><button id="tDia">EP diagnostiquée</button></div>
 
 <!-- ============ SUSPICION ============ -->
@@ -152,7 +153,6 @@ body.collab{background:light-dark(#EFEAF8,#1E1830)}
 </div></details>
 
 <div id="out" class="hide">
-<div class="collab-band hide" id="collab">Circuit collaboration IPA / médecin<small>Catégories C à E : hospitalisation, avis PERT</small></div>
 <div class="cat" id="catBox"></div>
 <details open><summary>Examens et traitement</summary><div class="body"><table id="cat"></table>
 <p class="note">D'après ton diaporama de cours et les recommandations AHA/ACC 2026. Toujours vérifier les contre-indications à la thrombolyse et au protocole local.</p></div></details>
@@ -282,7 +282,7 @@ function renderDia(){
   show("dR",!!cat);const R=$("rmod").checked;$("tagR").textContent=R?"R":"";
   show("out",!!cat);
   document.querySelectorAll("#ribbon span").forEach(x=>x.classList.toggle("on",!!cat&&(x.textContent===cat||(cat==="E1"&&x.textContent==="E1")||(cat==="E2"&&x.textContent==="E2"))));
-  const collab=!!cat&&/^[CDE]/.test(cat);document.body.classList.toggle("collab",collab);show("collab",collab);
+  const collab=true;
   if(!cat){pill("—","");return}
   const label=sub+(R?"-R":"");
   const k=cat.startsWith("E")?cat:cat;
@@ -304,7 +304,7 @@ function renderDia(){
 }
 function pill(t,c){$("pill").textContent=t;$("pill").style.background=c||"var(--mut)"}
 function setMode(m){mode=m;show("sus",m==="sus");show("dia",m==="dia");$("tSus").classList.toggle("on",m==="sus");$("tDia").classList.toggle("on",m==="dia");
-  if(m==="sus"){document.body.classList.remove("collab");document.querySelectorAll("#ribbon span").forEach(x=>x.classList.remove("on"));renderSus()}else renderDia();window.scrollTo({top:0})}
+  if(m==="sus"){document.querySelectorAll("#ribbon span").forEach(x=>x.classList.remove("on"));renderSus()}else renderDia();window.scrollTo({top:0})}
 $("tSus").onclick=()=>setMode("sus");$("tDia").onclick=()=>setMode("dia");$("goDia").onclick=()=>setMode("dia");
 $("sus").addEventListener("input",renderSus);$("dia").addEventListener("input",e=>{const t=e.target;if(t.id==="ps0none"&&t.checked)for(let i=0;i<6;i++)$("ps"+i).checked=false;else if(/^ps\d$/.test(t.id)&&t.checked)$("ps0none").checked=false;renderDia()});
 $("cat").addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(b){drug=drug===b.dataset.d?null:b.dataset.d;renderDia()}});
